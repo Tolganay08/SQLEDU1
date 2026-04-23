@@ -1,0 +1,16 @@
+node_modules
+
+# Env
+.env
+
+# Builds
+dist
+
+# Prisma client output
+/src/generated/prisma
+
+# SQLite database files
+dev.db
+dev.db-journal
+dev.db-wal
+dev.db-shm
