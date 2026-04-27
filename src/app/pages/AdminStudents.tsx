@@ -1,29 +1,75 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { ArrowLeft, Search, Edit, Mail, Trash2, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, Search, Trash2, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
 
-const students = [
-  { id: 1, name: 'Айдар Нұрлан', email: 'aidar@email.kz', courses: 3, progress: 68, status: 'active' },
-  { id: 2, name: 'Гүлнар Асанова', email: 'gulnar@email.kz', courses: 2, progress: 45, status: 'active' },
-  { id: 3, name: 'Ерлан Қасымов', email: 'erlan@email.kz', courses: 5, progress: 92, status: 'active' },
-  { id: 4, name: 'Аяулым Смағұл', email: 'ayaulym@email.kz', courses: 1, progress: 15, status: 'active' },
-  { id: 5, name: 'Нұрлан Бекетов', email: 'nurlan@email.kz', courses: 4, progress: 78, status: 'active' },
-  { id: 6, name: 'Асель Тоқтар', email: 'asel@email.kz', courses: 2, progress: 34, status: 'inactive' },
+type Student = {
+  id: number;
+  name: string;
+  email: string;
+  courses: number;
+  progress: number;
+  status: 'active' | 'inactive';
+  source: 'seed' | 'registered';
+};
+
+const seedStudents: Student[] = [
+  { id: 1, name: 'Айдар Нұрлан', email: 'aidar@email.kz', courses: 3, progress: 68, status: 'active', source: 'seed' },
+  { id: 2, name: 'Гүлнар Асанова', email: 'gulnar@email.kz', courses: 2, progress: 45, status: 'active', source: 'seed' },
+  { id: 3, name: 'Ерлан Қасымов', email: 'erlan@email.kz', courses: 5, progress: 92, status: 'active', source: 'seed' },
+  { id: 4, name: 'Аяулым Смағұл', email: 'ayaulym@email.kz', courses: 1, progress: 15, status: 'active', source: 'seed' },
+  { id: 5, name: 'Нұрлан Бекетов', email: 'nurlan@email.kz', courses: 4, progress: 78, status: 'active', source: 'seed' },
+  { id: 6, name: 'Асель Тоқтар', email: 'asel@email.kz', courses: 2, progress: 34, status: 'inactive', source: 'seed' },
 ];
+
+const loadStudents = (): Student[] => {
+  const registeredRaw = localStorage.getItem('registeredStudents');
+  const registered: Student[] = registeredRaw
+    ? JSON.parse(registeredRaw).map((student: Omit<Student, 'source'>) => ({ ...student, source: 'registered' }))
+    : [];
+
+  const byEmail = new Map<string, Student>();
+  [...seedStudents, ...registered].forEach((student) => {
+    byEmail.set(student.email.toLowerCase(), student);
+  });
+
+  return Array.from(byEmail.values());
+};
+
+const persistRegisteredStudents = (students: Student[]) => {
+  const registeredOnly = students
+    .filter((student) => student.source === 'registered')
+    .map(({ source, ...student }) => student);
+  localStorage.setItem('registeredStudents', JSON.stringify(registeredOnly));
+};
 
 export default function AdminStudents() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
+  const [studentList, setStudentList] = useState<Student[]>(loadStudents);
 
-  const filteredStudents = students.filter(
+  const filteredStudents = studentList.filter(
     (student) =>
       student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       student.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleDeleteStudent = (id: number) => {
+    const target = studentList.find((student) => student.id === id);
+    if (!target) return;
+
+    const isConfirmed = window.confirm(`${target.name} студентін өшіресіз бе?`);
+    if (!isConfirmed) return;
+
+    setStudentList((prev) => {
+      const updated = prev.filter((student) => student.id !== id);
+      persistRegisteredStudents(updated);
+      return updated;
+    });
+  };
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 transition-colors">
@@ -111,15 +157,15 @@ export default function AdminStudents() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-600 dark:text-slate-400">
-                          <Edit className="w-3 h-3" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-600 dark:text-slate-400">
-                          <Mail className="w-3 h-3" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-600 dark:text-slate-400">
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="h-8 text-xs"
+                          onClick={() => handleDeleteStudent(student.id)}
+                        >
                           <Trash2 className="w-3 h-3" />
+                          Өшіру
                         </Button>
                       </div>
                     </td>

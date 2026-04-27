@@ -3,6 +3,7 @@ import { Button } from '../components/ui/button';
 import { Progress } from '../components/ui/progress';
 import { BookOpen, Clock, Flame, LogOut, Moon, Sparkles, Sun, UserCircle2 } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
+import { clearCurrentUser, getCurrentUser } from '../lib/auth';
 
 const courses = [
   {
@@ -64,15 +65,9 @@ const courses = [
 export default function StudentDashboard() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const savedUser = (() => {
-    try {
-      return JSON.parse(localStorage.getItem('currentUser') || '{}') as { name?: string; email?: string };
-    } catch {
-      return {};
-    }
-  })();
-  const userName = savedUser.name || 'Пайдаланушы';
-  const userEmail = savedUser.email || 'student@sqledu.kz';
+  const savedUser = getCurrentUser();
+  const userName = savedUser?.name || 'Пайдаланушы';
+  const userEmail = savedUser?.email || 'student@sqledu.kz';
   const activeCourses = courses.filter((c) => c.progress > 0 && c.progress < 100);
   const totalProgress =
     Math.round(courses.reduce((acc, course) => acc + course.progress, 0) / courses.length) || 0;
@@ -132,7 +127,10 @@ export default function StudentDashboard() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate('/')}
+              onClick={() => {
+                clearCurrentUser();
+                navigate('/');
+              }}
               className="text-slate-600 dark:text-slate-400 rounded-full"
             >
               <LogOut className="w-4 h-4" />

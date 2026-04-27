@@ -1,14 +1,10 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../components/ui/button';
-import { Users, BookOpen, TrendingUp, DollarSign, LogOut, Moon, Sun } from 'lucide-react';
+import { Users, BookOpen, TrendingUp, DollarSign, LogOut, Moon, Sun, Trash2 } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
-
-const stats = [
-  { title: 'Студенттер', value: '1,247', change: '+12%', icon: Users },
-  { title: 'Курстар', value: '18', change: '+3', icon: BookOpen },
-  { title: 'Орташа балл', value: '85%', change: '+2%', icon: TrendingUp },
-  { title: 'Табыс', value: '₸2.4M', change: '+18%', icon: DollarSign },
-];
+import { clearCurrentUser } from '../lib/auth';
+import { loadAdminCourses, saveAdminCourses, type AdminCourse } from '../lib/adminCourses';
 
 const recentActivity = [
   { student: 'Айдар Нұрлан', action: 'SQL негіздері аяқтады', time: '5 мин' },
@@ -20,6 +16,35 @@ const recentActivity = [
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
+  const [adminCourses, setAdminCourses] = useState<AdminCourse[]>([]);
+  const [registeredStudentsCount, setRegisteredStudentsCount] = useState(0);
+
+  useEffect(() => {
+    setAdminCourses(loadAdminCourses());
+
+    const registeredStudentsRaw = localStorage.getItem('registeredStudents');
+    const registeredStudents = registeredStudentsRaw ? JSON.parse(registeredStudentsRaw) : [];
+    setRegisteredStudentsCount(registeredStudents.length);
+  }, []);
+
+  const handleDeleteCourse = (courseId: number) => {
+    const targetCourse = adminCourses.find((course) => course.id === courseId);
+    if (!targetCourse) return;
+
+    const isConfirmed = window.confirm(`"${targetCourse.title}" курсын өшіресіз бе?`);
+    if (!isConfirmed) return;
+
+    const updated = adminCourses.filter((course) => course.id !== courseId);
+    setAdminCourses(updated);
+    saveAdminCourses(updated);
+  };
+
+  const stats = [
+    { title: 'Студенттер', value: String(1247 + registeredStudentsCount), change: `+${registeredStudentsCount}`, icon: Users },
+    { title: 'Курстар', value: String(18 + adminCourses.length), change: `+${adminCourses.length}`, icon: BookOpen },
+    { title: 'Орташа балл', value: '85%', change: '+2%', icon: TrendingUp },
+    { title: 'Табыс', value: '₸2.4M', change: '+18%', icon: DollarSign },
+  ];
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 transition-colors">
@@ -56,7 +81,10 @@ export default function AdminDashboard() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate('/')}
+              onClick={() => {
+                clearCurrentUser();
+                navigate('/');
+              }}
               className="text-slate-600 dark:text-slate-400"
             >
               <LogOut className="w-4 h-4" />
@@ -79,6 +107,44 @@ export default function AdminDashboard() {
               <p className="text-2xl font-medium text-slate-900 dark:text-white">{stat.value}</p>
             </div>
           ))}
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 mb-6">
+          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <h3 className="text-sm font-medium text-slate-900 dark:text-white">Сіз қосқан курстар</h3>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{adminCourses.length} курс</span>
+          </div>
+          <div className="p-4 space-y-3">
+            {adminCourses.length > 0 ? (
+              adminCourses.map((course) => (
+                <div
+                  key={course.id}
+                  className="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg"
+                >
+                  <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-700 flex-shrink-0">
+                    <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{course.title}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {course.difficulty} {course.duration ? `• ${course.duration}` : ''}
+                    </p>
+                  </div>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 text-xs"
+                    onClick={() => handleDeleteCourse(course.id)}
+                  >
+                    <Trash2 className="w-3 h-3 mr-1" />
+                    Өшіру
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400">Әзірге сақталған курс жоқ</p>
+            )}
+          </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
