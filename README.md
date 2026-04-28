@@ -1,6 +1,5 @@
 
-## SQL-EDU UI/UX Prototype Design
-
+## SQL-EDU 
 SQL-EDU оқу платформасының UI/UX прототипі (Vite + React). Жоба ішінде Prisma ORM арқылы SQLite дерекқоры қосылған (модельдер: `User`, `Category`, `Course`).
 
 ## Іске қосу
